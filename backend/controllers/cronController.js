@@ -45,7 +45,10 @@ exports.triggerReminders = async (req, res) => {
                   year: 'numeric',
                 })
               : '- (KM harian belum diatur)';
-            messageContent += `<br><span style="font-size: 12px; color: #856404;">Perkiraan ganti: ${estimatedDateText}</span>`;
+            const estimateLabel = reminder.sparepart?.name?.trim().toLowerCase().startsWith('service')
+              ? 'Perkiraan service'
+              : 'Perkiraan ganti';
+            messageContent += `<br><span style="font-size: 12px; color: #856404;">${estimateLabel}: ${estimatedDateText}</span>`;
           }
 
           htmlContent += `

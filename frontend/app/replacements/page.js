@@ -355,17 +355,21 @@ export default function Replacements() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="p-4 border-b border-slate-100 bg-slate-50 flex items-center">
-          <i className="fa-solid fa-search text-slate-400 mr-2"></i>
+      <div className="mb-6">
+        <div className="relative max-w-md">
+          <i className="fa-solid fa-search text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input 
             type="text" 
             placeholder="Cari riwayat ganti (Nopol, Kendaraan, Sparepart, Bengkel, Catatan)..." 
-            className="w-full bg-transparent border-none outline-none focus:ring-0 text-sm"
+            className="input-field pl-10"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
+      </div>
+
+      {/* Desktop View */}
+      <div className="hidden md:block bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -418,6 +422,57 @@ export default function Replacements() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Mobile View */}
+      <div className="md:hidden space-y-4">
+        {filteredReplacements.map((rep) => (
+          <div key={rep.id} className="card space-y-3">
+            <div className="flex justify-between items-start gap-2">
+              <div>
+                <h4 className="font-bold text-slate-800">{rep.vehicle?.nopol}</h4>
+                <p className="text-xs text-slate-500">
+                  {rep.vehicle?.brand} {rep.vehicle?.model}
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
+                {rep.sparepart?.name}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <div>
+                <span className="text-xs text-slate-400 block">Tanggal</span>
+                <span className="text-slate-700">{formatDate(rep.date_installed)}</span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 block">Biaya</span>
+                <span className="font-bold text-slate-800">
+                  {rep.cost ? `Rp ${formatNumber(rep.cost)}` : '-'}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 block">KM Terpasang</span>
+                <span className="text-slate-700">{formatNumber(rep.km_installed)} KM</span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 block">Bengkel</span>
+                <span className="text-slate-700">{rep.workshop_name || '-'}</span>
+              </div>
+            </div>
+            {rep.notes && <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded">{rep.notes}</p>}
+            <div className="flex justify-end gap-4 pt-2 border-t border-slate-100">
+              <button onClick={() => openEditModal(rep)} className="text-amber-500 hover:text-amber-700" title="Edit">
+                <i className="fa-solid fa-pen-to-square"></i>
+              </button>
+              <button onClick={() => handleDelete(rep.id)} className="text-red-500 hover:text-red-700" title="Hapus">
+                <i className="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        ))}
+        {filteredReplacements.length === 0 && (
+          <div className="card text-center py-8 text-slate-500">Belum ada riwayat pergantian.</div>
+        )}
       </div>
     </DashboardLayout>
   );

@@ -19,6 +19,10 @@ const formatDateId = (dateString) => {
   });
 };
 
+const getEstimateLabel = (partName) => {
+  return partName?.trim().toLowerCase().startsWith('service') ? 'Perkiraan service' : 'Perkiraan ganti';
+};
+
 export default function Dashboard() {
   const [reminders, setReminders] = useState([]);
   const [vehicleStatuses, setVehicleStatuses] = useState([]);
@@ -139,7 +143,7 @@ export default function Dashboard() {
                     </span>
                     {reminder.status === 'WARNING' && (
                       <div className="mt-2 text-sm font-medium text-amber-800">
-                        Perkiraan ganti:{' '}
+                        {getEstimateLabel(reminder.sparepart?.name)}:{' '}
                         {reminder.estimated_replacement_date
                           ? formatDateId(reminder.estimated_replacement_date)
                           : '- (KM harian belum diatur)'}
@@ -230,7 +234,7 @@ export default function Dashboard() {
 
                           {part.estimated_replacement_date && part.km_remaining > 0 && (
                             <p className="text-xs text-slate-400">
-                              Perkiraan ganti: {formatDateId(part.estimated_replacement_date)}
+                              {getEstimateLabel(part.sparepart_name)}: {formatDateId(part.estimated_replacement_date)}
                             </p>
                           )}
                         </div>

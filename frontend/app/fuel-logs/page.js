@@ -481,7 +481,7 @@ export default function FuelLogsPage() {
       {/* Edit Modal */}
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl">
+          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold mb-4">Edit Catatan BBM</h3>
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <div>
@@ -499,7 +499,7 @@ export default function FuelLogsPage() {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium mb-1">Jenis BBM</label>
                   <select
@@ -526,7 +526,7 @@ export default function FuelLogsPage() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-sm font-medium mb-1">Biaya (Rp)</label>
                   <input
@@ -537,27 +537,29 @@ export default function FuelLogsPage() {
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Liter</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={editFormData.liters}
-                    onChange={(e) => setEditFormData({ ...editFormData, liters: e.target.value })}
-                    className="input-field"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">KM</label>
-                  <input
-                    type="text"
-                    value={formatNumber(editFormData.km_at_refuel)}
-                    onChange={(e) =>
-                      setEditFormData({ ...editFormData, km_at_refuel: parseNumber(e.target.value) })
-                    }
-                    className="input-field"
-                  />
+                <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Liter</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={editFormData.liters}
+                      onChange={(e) => setEditFormData({ ...editFormData, liters: e.target.value })}
+                      className="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">KM</label>
+                    <input
+                      type="text"
+                      value={formatNumber(editFormData.km_at_refuel)}
+                      onChange={(e) =>
+                        setEditFormData({ ...editFormData, km_at_refuel: parseNumber(e.target.value) })
+                      }
+                      className="input-field"
+                    />
+                  </div>
                 </div>
               </div>
               <div>
