@@ -18,6 +18,10 @@ const Sparepart = sequelize.define('Sparepart', {
     validate: {
       isIn: [['Motor', 'Mobil', 'All']]
     }
+  },
+  default_interval_km: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
   }
 }, {
   timestamps: true,

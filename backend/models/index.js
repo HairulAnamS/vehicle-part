@@ -5,6 +5,7 @@ const Sparepart = require('./Sparepart');
 const Replacement = require('./Replacement');
 const VehicleSparepart = require('./VehicleSparepart');
 const ReminderHistory = require('./ReminderHistory');
+const FuelLog = require('./FuelLog');
 
 // Associations
 User.hasMany(Vehicle, { foreignKey: 'user_id', as: 'vehicles' });
@@ -25,6 +26,9 @@ VehicleSparepart.belongsTo(Vehicle, { foreignKey: 'vehicle_id', as: 'vehicle' })
 Sparepart.hasMany(VehicleSparepart, { foreignKey: 'sparepart_id', as: 'vehicle_settings' });
 VehicleSparepart.belongsTo(Sparepart, { foreignKey: 'sparepart_id', as: 'sparepart' });
 
+Vehicle.hasMany(FuelLog, { foreignKey: 'vehicle_id', as: 'fuel_logs' });
+FuelLog.belongsTo(Vehicle, { foreignKey: 'vehicle_id', as: 'vehicle' });
+
 module.exports = {
   sequelize,
   User,
@@ -32,5 +36,6 @@ module.exports = {
   Sparepart,
   Replacement,
   VehicleSparepart,
-  ReminderHistory
+  ReminderHistory,
+  FuelLog
 };

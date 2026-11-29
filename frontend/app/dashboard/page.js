@@ -23,7 +23,9 @@ export default function Dashboard() {
   const [reminders, setReminders] = useState([]);
   const [vehicleStatuses, setVehicleStatuses] = useState([]);
   const [expenseSummary, setExpenseSummary] = useState(null);
+  const [fuelSummary, setFuelSummary] = useState(null);
   const [chartTab, setChartTab] = useState('month'); // 'month' | 'year' | 'vehicle'
+  const [fuelChartTab, setFuelChartTab] = useState('month'); // 'month' | 'year' | 'vehicle' | 'fuel_type'
   const [dataLoading, setDataLoading] = useState(true);
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -33,14 +35,16 @@ export default function Dashboard() {
 
     const loadDashboardData = async () => {
       try {
-        const [remData, statusData, summaryData] = await Promise.all([
+        const [remData, statusData, summaryData, fuelData] = await Promise.all([
           fetchAPI('/reminders'),
           fetchAPI('/reminders/statuses'),
           fetchAPI('/replacements/summary'),
+          fetchAPI('/fuel-logs/summary'),
         ]);
         setReminders(remData);
         setVehicleStatuses(statusData);
         setExpenseSummary(summaryData);
+        setFuelSummary(fuelData);
       } catch (err) {
         console.error(err);
       } finally {
@@ -61,6 +65,17 @@ export default function Dashboard() {
       : expenseSummary?.by_vehicle || [];
 
   const maxChartValue = chartData.reduce((max, item) => Math.max(max, item.total), 0);
+
+  const fuelChartData =
+    fuelChartTab === 'month'
+      ? fuelSummary?.by_month || []
+      : fuelChartTab === 'year'
+      ? fuelSummary?.by_year || []
+      : fuelChartTab === 'vehicle'
+      ? fuelSummary?.by_vehicle || []
+      : fuelSummary?.by_fuel_type || [];
+
+  const maxFuelChartValue = fuelChartData.reduce((max, item) => Math.max(max, item.total), 0);
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -231,10 +246,19 @@ export default function Dashboard() {
 
       {/* Bagian 3: Ringkasan & Grafik Biaya Perawatan */}
       <div>
-        <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-          <i className="fa-solid fa-chart-column text-emerald-600"></i>
-          Ringkasan Biaya Perawatan
-        </h3>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+          <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i className="fa-solid fa-chart-column text-emerald-600"></i>
+            Ringkasan Biaya Perawatan
+          </h3>
+          <button
+            type="button"
+            onClick={() => router.push('/replacements')}
+            className="text-sm text-blue-600 hover:underline font-medium"
+          >
+            Catat / Lihat Detail Ganti →
+          </button>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
@@ -308,6 +332,124 @@ export default function Dashboard() {
                     <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
                       <div
                         className="bg-blue-600 h-3 rounded-full transition-all duration-300"
+                        style={{ width: `${widthPercent}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bagian 4: Ringkasan & Grafik Biaya Pemakaian BBM */}
+      <div className="mt-10">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+          <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i className="fa-solid fa-gas-pump text-amber-600"></i>
+            Biaya Pemakaian BBM
+          </h3>
+          <button
+            type="button"
+            onClick={() => router.push('/fuel-logs')}
+            className="text-sm text-blue-600 hover:underline font-medium"
+          >
+            Catat / Lihat Detail BBM →
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+            <p className="text-sm text-slate-500">Biaya BBM Bulan Ini</p>
+            <p className="text-2xl font-bold text-slate-800 mt-1">
+              {formatCurrency(fuelSummary?.total_this_month)}
+            </p>
+            {fuelSummary?.total_liters_this_month > 0 && (
+              <p className="text-xs text-slate-400 mt-1">
+                Total: {fuelSummary.total_liters_this_month} Liter
+              </p>
+            )}
+          </div>
+          <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+            <p className="text-sm text-slate-500">Biaya BBM Tahun Ini</p>
+            <p className="text-2xl font-bold text-slate-800 mt-1">
+              {formatCurrency(fuelSummary?.total_this_year)}
+            </p>
+          </div>
+          <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+            <p className="text-sm text-slate-500">Total Biaya BBM Keseluruhan</p>
+            <p className="text-2xl font-bold text-amber-600 mt-1">
+              {formatCurrency(fuelSummary?.total_all_time)}
+            </p>
+            {fuelSummary?.total_liters_all_time > 0 && (
+              <p className="text-xs text-slate-400 mt-1">
+                Total: {fuelSummary.total_liters_all_time} Liter
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
+            <h4 className="font-bold text-slate-700">Grafik Biaya Pemakaian BBM</h4>
+            <div className="inline-flex flex-wrap rounded-lg bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setFuelChartTab('month')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  fuelChartTab === 'month' ? 'bg-white text-amber-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+                }`}
+              >
+                Per Bulan
+              </button>
+              <button
+                type="button"
+                onClick={() => setFuelChartTab('year')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  fuelChartTab === 'year' ? 'bg-white text-amber-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+                }`}
+              >
+                Per Tahun
+              </button>
+              <button
+                type="button"
+                onClick={() => setFuelChartTab('vehicle')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  fuelChartTab === 'vehicle' ? 'bg-white text-amber-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+                }`}
+              >
+                Per Kendaraan
+              </button>
+              <button
+                type="button"
+                onClick={() => setFuelChartTab('fuel_type')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  fuelChartTab === 'fuel_type' ? 'bg-white text-amber-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+                }`}
+              >
+                Per Jenis BBM
+              </button>
+            </div>
+          </div>
+
+          {fuelChartData.length === 0 || maxFuelChartValue === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-8">
+              Belum ada data biaya pemakaian BBM yang tercatat.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {fuelChartData.map((item, idx) => {
+                const widthPercent = maxFuelChartValue > 0 ? Math.max(2, Math.round((item.total / maxFuelChartValue) * 100)) : 0;
+                return (
+                  <div key={item.key || item.year || item.vehicle_id || item.fuel_type || idx} className="space-y-1">
+                    <div className="flex justify-between text-sm">
+                      <span className="font-medium text-slate-700">{item.label}</span>
+                      <span className="font-semibold text-slate-800">{formatCurrency(item.total)}</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                      <div
+                        className="bg-amber-500 h-3 rounded-full transition-all duration-300"
                         style={{ width: `${widthPercent}%` }}
                       ></div>
                     </div>

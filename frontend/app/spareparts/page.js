@@ -12,11 +12,13 @@ export default function Spareparts() {
   const [spareparts, setSpareparts] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [formData, setFormData] = useState({ name: '', type: 'All' });
+  const [formData, setFormData] = useState({ name: '', type: 'All', default_interval_km: '' });
+  const [isRequestFormOpen, setIsRequestFormOpen] = useState(false);
+  const [requestFormData, setRequestFormData] = useState({ name: '', type: 'All', notes: '' });
   const [searchTerm, setSearchTerm] = useState('');
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editFormData, setEditFormData] = useState({ id: '', name: '', type: 'All' });
+  const [editFormData, setEditFormData] = useState({ id: '', name: '', type: 'All', default_interval_km: '' });
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -42,13 +44,34 @@ export default function Spareparts() {
         method: 'POST',
         body: JSON.stringify({
           name: formData.name,
-          type: formData.type
+          type: formData.type,
+          default_interval_km: formData.default_interval_km !== '' ? parseInt(formData.default_interval_km, 10) : null
         })
       });
       Swal.close();
       setIsFormOpen(false);
-      setFormData({ name: '', type: 'All' });
+      setFormData({ name: '', type: 'All', default_interval_km: '' });
       loadSpareparts();
+    } catch (err) {
+      Swal.fire('Error', err.message, 'error');
+    }
+  };
+
+  const handleRequestSubmit = async (e) => {
+    e.preventDefault();
+    Swal.fire({ title: 'Mengirim request...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    try {
+      await fetchAPI('/spareparts/request', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: requestFormData.name,
+          type: requestFormData.type,
+          notes: requestFormData.notes
+        })
+      });
+      setIsRequestFormOpen(false);
+      setRequestFormData({ name: '', type: 'All', notes: '' });
+      Swal.fire('Berhasil', 'Request sparepart berhasil dikirim ke email admin.', 'success');
     } catch (err) {
       Swal.fire('Error', err.message, 'error');
     }
@@ -62,7 +85,8 @@ export default function Spareparts() {
         method: 'PUT',
         body: JSON.stringify({
           name: editFormData.name,
-          type: editFormData.type
+          type: editFormData.type,
+          default_interval_km: editFormData.default_interval_km !== '' ? parseInt(editFormData.default_interval_km, 10) : null
         })
       });
       Swal.close();
@@ -107,7 +131,8 @@ export default function Spareparts() {
     setEditFormData({
       id: sp.id,
       name: sp.name,
-      type: sp.type || 'All'
+      type: sp.type || 'All',
+      default_interval_km: sp.default_interval_km !== null && sp.default_interval_km !== undefined ? String(sp.default_interval_km) : ''
     });
     setIsEditModalOpen(true);
   };
@@ -125,17 +150,79 @@ export default function Spareparts() {
           <h2 className="text-2xl font-bold text-slate-800">Master Sparepart</h2>
           <p className="text-slate-500">Daftar jenis sparepart yang tersedia</p>
         </div>
-        {user?.is_admin && (
+        {user?.is_admin ? (
           <button onClick={() => setIsFormOpen(true)} className="btn-primary whitespace-nowrap">
             + Tambah Sparepart
+          </button>
+        ) : (
+          <button onClick={() => setIsRequestFormOpen(true)} className="btn-primary whitespace-nowrap">
+            <i className="fa-solid fa-paper-plane mr-2"></i>
+            Request Sparepart
           </button>
         )}
       </div>
 
+      {isRequestFormOpen && !user?.is_admin && (
+        <div className="card mb-8 border-t-4 border-t-blue-600">
+          <h3 className="text-lg font-bold mb-1">Request Tambahan Sparepart ke Admin</h3>
+          <p className="text-sm text-slate-500 mb-4">
+            Pengajuan akan dikirim ke email admin untuk ditambahkan ke daftar master sparepart.
+          </p>
+          <form onSubmit={handleRequestSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Nama Sparepart</label>
+              <input
+                type="text"
+                value={requestFormData.name}
+                onChange={(e) => setRequestFormData({ ...requestFormData, name: e.target.value })}
+                className="input-field"
+                required
+                placeholder="Contoh: Kampas Rem Belakang"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Tipe Kendaraan</label>
+              <select
+                value={requestFormData.type}
+                onChange={(e) => setRequestFormData({ ...requestFormData, type: e.target.value })}
+                className="input-field"
+                required
+              >
+                <option value="All">Semua Tipe (Motor & Mobil)</option>
+                <option value="Motor">Khusus Motor</option>
+                <option value="Mobil">Khusus Mobil</option>
+              </select>
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium mb-1">Catatan Tambahan (Opsional)</label>
+              <textarea
+                rows="2"
+                value={requestFormData.notes}
+                onChange={(e) => setRequestFormData({ ...requestFormData, notes: e.target.value })}
+                className="input-field"
+                placeholder="Contoh: Mohon ditambahkan untuk perawatan motor matic"
+              />
+            </div>
+            <div className="md:col-span-2 flex justify-end gap-2 mt-2">
+              <button
+                type="button"
+                onClick={() => setIsRequestFormOpen(false)}
+                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+              >
+                Batal
+              </button>
+              <button type="submit" className="btn-primary">
+                Kirim Request
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {isFormOpen && (
         <div className="card mb-8 border-t-4 border-t-blue-600">
           <h3 className="text-lg font-bold mb-4">Tambah Master Sparepart</h3>
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">Nama Sparepart</label>
               <input type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="input-field" required placeholder="Contoh: Oli Mesin" />
@@ -148,7 +235,17 @@ export default function Spareparts() {
                 <option value="Mobil">Khusus Mobil</option>
               </select>
             </div>
-            <div className="md:col-span-2 flex justify-end gap-2 mt-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Default Interval KM (Opsional)</label>
+              <input
+                type="text"
+                value={formatNumber(formData.default_interval_km)}
+                onChange={(e) => setFormData({...formData, default_interval_km: parseNumber(e.target.value)})}
+                className="input-field"
+                placeholder="Contoh: 2.000"
+              />
+            </div>
+            <div className="md:col-span-3 flex justify-end gap-2 mt-4">
               <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
               <button type="submit" className="btn-primary">Simpan</button>
             </div>
@@ -172,6 +269,16 @@ export default function Spareparts() {
                   <option value="Motor">Khusus Motor</option>
                   <option value="Mobil">Khusus Mobil</option>
                 </select>
+              </div>
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-1">Default Interval KM (Opsional)</label>
+                <input
+                  type="text"
+                  value={formatNumber(editFormData.default_interval_km)}
+                  onChange={(e) => setEditFormData({...editFormData, default_interval_km: parseNumber(e.target.value)})}
+                  className="input-field"
+                  placeholder="Contoh: 2.000"
+                />
               </div>
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setIsEditModalOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
@@ -199,6 +306,7 @@ export default function Spareparts() {
               <tr className="bg-slate-50 border-b border-slate-200">
                 <th className="py-3 px-4 font-bold text-slate-700">Nama Sparepart</th>
                 <th className="py-3 px-4 font-bold text-slate-700">Tipe Kendaraan</th>
+                <th className="py-3 px-4 font-bold text-slate-700">Default Interval</th>
                 {user?.is_admin && <th className="py-3 px-4 font-bold text-slate-700 text-center w-24 whitespace-nowrap">Aksi</th>}
               </tr>
             </thead>
@@ -210,6 +318,9 @@ export default function Spareparts() {
                     <span className={`text-xs font-bold px-2 py-1 rounded-full uppercase ${sp.type === 'Motor' ? 'bg-blue-100 text-blue-800' : sp.type === 'Mobil' ? 'bg-indigo-100 text-indigo-800' : 'bg-green-100 text-green-800'}`}>
                       {sp.type}
                     </span>
+                  </td>
+                  <td className="py-3 px-4 text-sm text-slate-600">
+                    {sp.default_interval_km ? `${formatNumber(sp.default_interval_km)} KM` : '-'}
                   </td>
                   {user?.is_admin && (
                     <td className="py-3 px-4 text-center whitespace-nowrap">
@@ -225,7 +336,7 @@ export default function Spareparts() {
               ))}
               {filteredSpareparts.length === 0 && (
                 <tr>
-                  <td colSpan="3" className="py-8 text-center text-slate-500">
+                  <td colSpan={user?.is_admin ? 4 : 3} className="py-8 text-center text-slate-500">
                     Belum ada data sparepart.
                   </td>
                 </tr>

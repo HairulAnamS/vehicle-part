@@ -9,7 +9,7 @@ import Swal from 'sweetalert2';
 
 export default function SettingsPage() {
   const { user, loading: authLoading, updateUser } = useAuth();
-  const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'password' | 'logs'
+  const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'password'
   const [dataLoading, setDataLoading] = useState(true);
 
   const [profileForm, setProfileForm] = useState({
@@ -25,24 +25,18 @@ export default function SettingsPage() {
     confirmPassword: '',
   });
 
-  const [logs, setLogs] = useState([]);
-
   useEffect(() => {
     if (authLoading || !user) return;
 
     const loadSettings = async () => {
       try {
-        const [profileData, historyData] = await Promise.all([
-          fetchAPI('/auth/profile'),
-          fetchAPI('/reminders/history'),
-        ]);
+        const profileData = await fetchAPI('/auth/profile');
         setProfileForm({
           name: profileData.name || '',
           email: profileData.email || '',
           email_reminder_enabled: profileData.email_reminder_enabled !== false,
           warning_km_threshold: String(profileData.warning_km_threshold ?? 500),
         });
-        setLogs(historyData);
       } catch (err) {
         console.error(err);
       } finally {
@@ -95,23 +89,13 @@ export default function SettingsPage() {
     }
   };
 
-  const formatDateTime = (dateString) => {
-    return new Date(dateString).toLocaleString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
   if (authLoading || dataLoading) return <DashboardLayout>Loading...</DashboardLayout>;
 
   return (
     <DashboardLayout>
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-slate-800">Pengaturan & Log</h2>
-        <p className="text-slate-500">Kelola profil, preferensi pengingat, keamanan akun, dan riwayat notifikasi email</p>
+        <h2 className="text-2xl font-bold text-slate-800">Pengaturan</h2>
+        <p className="text-slate-500">Kelola profil, preferensi pengingat, dan keamanan akun</p>
       </div>
 
       {/* Tabs */}
@@ -139,18 +123,6 @@ export default function SettingsPage() {
         >
           <i className="fa-solid fa-lock mr-2"></i>
           Keamanan (Password)
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('logs')}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'logs'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
-          }`}
-        >
-          <i className="fa-solid fa-envelope-open-text mr-2"></i>
-          Log Notifikasi Email
         </button>
       </div>
 
@@ -265,56 +237,6 @@ export default function SettingsPage() {
               </button>
             </div>
           </form>
-        </div>
-      )}
-
-      {/* Tab 3: Log Notifikasi Email */}
-      {activeTab === 'logs' && (
-        <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-          <div className="p-4 border-b border-slate-100 bg-slate-50">
-            <h3 className="font-bold text-slate-700">Riwayat Pengiriman Email Reminder (50 Terakhir)</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="py-3 px-4 font-bold text-slate-700">Waktu</th>
-                  <th className="py-3 px-4 font-bold text-slate-700">Email Tujuan</th>
-                  <th className="py-3 px-4 font-bold text-slate-700">Status</th>
-                  <th className="py-3 px-4 font-bold text-slate-700">Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => (
-                  <tr key={log.id} className="border-b border-slate-100 hover:bg-slate-50/50">
-                    <td className="py-3 px-4 text-sm text-slate-600 whitespace-nowrap">
-                      {formatDateTime(log.createdAt)}
-                    </td>
-                    <td className="py-3 px-4 text-sm font-medium text-slate-800">{log.email}</td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                          log.status === 'SUCCESS'
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : 'bg-red-100 text-red-700'
-                        }`}
-                      >
-                        {log.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-sm text-slate-600">{log.details || '-'}</td>
-                  </tr>
-                ))}
-                {logs.length === 0 && (
-                  <tr>
-                    <td colSpan="4" className="py-8 text-center text-slate-500">
-                      Belum ada riwayat notifikasi email yang dikirim.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
         </div>
       )}
     </DashboardLayout>

@@ -28,6 +28,16 @@ export default function Vehicles() {
     id: '', nopol: '', type: 'Motor', brand: '', model: '', current_km: '', km_harian: '', sparepart_settings: [], original_sparepart_ids: []
   });
 
+  // Modal for Interval KM Calculator
+  const [isCalcOpen, setIsCalcOpen] = useState(false);
+  const [calcIsEdit, setCalcIsEdit] = useState(false);
+  const [calcData, setCalcData] = useState({
+    km_harian: '',
+    periodValue: '1',
+    periodUnit: 'year', // 'year' | 'month' | 'day'
+    targetSparepartId: ''
+  });
+
   useEffect(() => {
     if (authLoading || !user) return;
     loadVehicles();
@@ -184,6 +194,33 @@ export default function Vehicles() {
     return setting && setting[field] !== undefined && setting[field] !== null && setting[field] !== '' ? formatNumber(setting[field]) : '';
   };
 
+  const openCalculator = (isEdit = false) => {
+    const activeKmHarian = isEdit ? editFormData.km_harian : formData.km_harian;
+    setCalcIsEdit(isEdit);
+    setCalcData({
+      km_harian: activeKmHarian !== undefined && activeKmHarian !== null ? String(activeKmHarian) : '',
+      periodValue: '1',
+      periodUnit: 'year',
+      targetSparepartId: ''
+    });
+    setIsCalcOpen(true);
+  };
+
+  const getCalculatedIntervalKm = () => {
+    const dailyKm = parseInt(calcData.km_harian, 10) || 0;
+    const periodVal = parseFloat(calcData.periodValue) || 0;
+    const multiplier = calcData.periodUnit === 'year' ? 365 : calcData.periodUnit === 'month' ? 30 : 1;
+    return Math.round(dailyKm * periodVal * multiplier);
+  };
+
+  const handleApplyCalculator = (e) => {
+    e.preventDefault();
+    const resultKm = getCalculatedIntervalKm();
+    if (!calcData.targetSparepartId || resultKm <= 0) return;
+    handleSettingChange(calcData.targetSparepartId, 'replacement_km', String(resultKm), calcIsEdit);
+    setIsCalcOpen(false);
+  };
+
   if (authLoading || dataLoading) return <DashboardLayout>Loading...</DashboardLayout>;
 
   return (
@@ -234,8 +271,20 @@ export default function Vehicles() {
             </div>
             
             <div className="md:col-span-2 mt-4 pt-4 border-t border-slate-200">
-              <h4 className="font-bold text-slate-700 mb-3">Setting Interval Ganti Sparepart (Per KM)</h4>
-              <p className="text-sm text-slate-500 mb-4">Kosongkan jika tidak ingin mendapatkan reminder untuk sparepart tersebut.</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div>
+                  <h4 className="font-bold text-slate-700">Setting Interval Ganti Sparepart (Per KM)</h4>
+                  <p className="text-sm text-slate-500">Kosongkan jika tidak ingin mendapatkan reminder untuk sparepart tersebut.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openCalculator(false)}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors self-start sm:self-auto whitespace-nowrap"
+                >
+                  <i className="fa-solid fa-calculator"></i>
+                  Kalkulator Interval KM
+                </button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {spareparts.filter(sp => sp.type === 'All' || sp.type === formData.type).map(sp => (
                   <div key={sp.id} className="bg-slate-50 p-3 rounded-lg border border-slate-200">
@@ -251,7 +300,7 @@ export default function Vehicles() {
                           value={getSettingValue(sp.id, 'replacement_km', false)}
                           onChange={(e) => handleSettingChange(sp.id, 'replacement_km', e.target.value, false)}
                           className="w-full text-sm p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
-                          placeholder="Misal: 2000"
+                          placeholder={sp.default_interval_km ? `Misal: ${formatNumber(sp.default_interval_km)}` : 'Misal: 2000'}
                         />
                       </div>
                       <div>
@@ -317,8 +366,20 @@ export default function Vehicles() {
             </div>
 
             <div className="md:col-span-2 mt-4 pt-4 border-t border-slate-200">
-              <h4 className="font-bold text-slate-700 mb-3">Setting Interval Ganti Sparepart (Per KM)</h4>
-              <p className="text-sm text-slate-500 mb-4">Kosongkan jika tidak ingin mendapatkan reminder untuk sparepart tersebut.</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div>
+                  <h4 className="font-bold text-slate-700">Setting Interval Ganti Sparepart (Per KM)</h4>
+                  <p className="text-sm text-slate-500">Kosongkan jika tidak ingin mendapatkan reminder untuk sparepart tersebut.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openCalculator(true)}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors self-start sm:self-auto whitespace-nowrap"
+                >
+                  <i className="fa-solid fa-calculator"></i>
+                  Kalkulator Interval KM
+                </button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {spareparts.filter(sp => sp.type === 'All' || sp.type === editFormData.type).map(sp => {
                   const isNewSetting = !(editFormData.original_sparepart_ids || []).includes(sp.id);
@@ -336,7 +397,7 @@ export default function Vehicles() {
                             value={getSettingValue(sp.id, 'replacement_km', true)}
                             onChange={(e) => handleSettingChange(sp.id, 'replacement_km', e.target.value, true)}
                             className="w-full text-sm p-2 border border-slate-300 rounded focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-all"
-                            placeholder="Misal: 2000"
+                            placeholder={sp.default_interval_km ? `Misal: ${formatNumber(sp.default_interval_km)}` : 'Misal: 2000'}
                           />
                         </div>
                         {isNewSetting && (
@@ -381,6 +442,113 @@ export default function Vehicles() {
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setIsUpdateKmOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
                 <button type="submit" className="btn-primary">Update</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {isCalcOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <i className="fa-solid fa-calculator text-blue-600"></i>
+                Kalkulator Interval KM
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsCalcOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <form onSubmit={handleApplyCalculator} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Estimasi KM Harian</label>
+                <input
+                  type="text"
+                  value={formatNumber(calcData.km_harian)}
+                  onChange={(e) => setCalcData({ ...calcData, km_harian: parseNumber(e.target.value) })}
+                  className="input-field"
+                  placeholder="Misal: 50"
+                  required
+                />
+                {(!calcData.km_harian || parseInt(calcData.km_harian, 10) === 0) && (
+                  <p className="text-xs text-amber-600 mt-1">
+                    Isi Estimasi KM Harian untuk menghitung perkiraan interval.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Target Waktu</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={calcData.periodValue}
+                    onChange={(e) => setCalcData({ ...calcData, periodValue: e.target.value })}
+                    className="input-field"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Satuan</label>
+                  <select
+                    value={calcData.periodUnit}
+                    onChange={(e) => setCalcData({ ...calcData, periodUnit: e.target.value })}
+                    className="input-field"
+                  >
+                    <option value="year">Tahun (365 hari)</option>
+                    <option value="month">Bulan (30 hari)</option>
+                    <option value="day">Hari</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center">
+                <span className="text-xs text-blue-600 font-medium block">Estimasi Interval KM</span>
+                <span className="text-2xl font-bold text-blue-800">
+                  {formatNumber(getCalculatedIntervalKm())} KM
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Terapkan ke Sparepart (Opsional)</label>
+                <select
+                  value={calcData.targetSparepartId}
+                  onChange={(e) => setCalcData({ ...calcData, targetSparepartId: e.target.value })}
+                  className="input-field"
+                >
+                  <option value="">-- Pilih Sparepart untuk langsung diisi --</option>
+                  {spareparts
+                    .filter((sp) => sp.type === 'All' || sp.type === (calcIsEdit ? editFormData.type : formData.type))
+                    .map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCalcOpen(false)}
+                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="submit"
+                  disabled={!calcData.targetSparepartId || getCalculatedIntervalKm() <= 0}
+                  className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Terapkan ke Sparepart
+                </button>
               </div>
             </form>
           </div>

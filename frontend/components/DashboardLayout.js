@@ -24,7 +24,9 @@ export default function DashboardLayout({ children }) {
     { name: 'Kendaraan', href: '/vehicles', icon: 'fa-car' },
     { name: 'Sparepart', href: '/spareparts', icon: 'fa-toolbox' },
     { name: 'Riwayat Ganti', href: '/replacements', icon: 'fa-clock-rotate-left' },
+    { name: 'Catat BBM', href: '/fuel-logs', icon: 'fa-gas-pump' },
     { name: 'Pengaturan', href: '/settings', icon: 'fa-gear' },
+    ...(user?.is_admin ? [{ name: 'User', href: '/users', icon: 'fa-users' }] : []),
     { name: 'Panduan', href: '/panduan', icon: 'fa-circle-question' },
   ];
 

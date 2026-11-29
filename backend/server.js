@@ -10,6 +10,7 @@ try {
   const replacementRoutes = require('./routes/replacements');
   const reminderRoutes = require('./routes/reminders');
   const cronRoutes = require('./routes/cron');
+  const fuelLogRoutes = require('./routes/fuelLogs');
 
   app = express();
   app.use(cors());
@@ -21,6 +22,7 @@ try {
   app.use('/api/replacements', replacementRoutes);
   app.use('/api/reminders', reminderRoutes);
   app.use('/api/cron', cronRoutes);
+  app.use('/api/fuel-logs', fuelLogRoutes);
 
   if (!process.env.VERCEL) {
     const PORT = process.env.PORT || 5000;
