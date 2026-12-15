@@ -33,7 +33,7 @@ export default function Home() {
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-blue-50/40 to-white text-slate-800">
       {/* Navbar */}
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/70">
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 font-extrabold text-xl text-blue-900">
             <span className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm">

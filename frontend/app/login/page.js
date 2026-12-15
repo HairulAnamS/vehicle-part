@@ -36,7 +36,7 @@ export default function Login() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-slate-50">
       {/* Left Branding Panel (Desktop) */}
-      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 text-white p-12">
+      <div className="hidden lg:flex flex-col justify-between bg-blue-900 bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 text-white p-12">
         <div>
           <Link href="/" className="inline-flex items-center gap-3 text-2xl font-extrabold tracking-tight">
             <span className="w-10 h-10 rounded-xl bg-blue-500/30 border border-blue-400/40 flex items-center justify-center">
