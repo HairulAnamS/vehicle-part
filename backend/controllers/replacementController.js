@@ -20,7 +20,7 @@ exports.getAllReplacements = async (req, res) => {
 
 exports.createReplacement = async (req, res) => {
   try {
-    const { vehicle_id, sparepart_id, km_installed, date_installed, notes, cost, workshop_name } = req.body;
+    const { vehicle_id, sparepart_id, km_installed, date_installed, notes, cost, workshop_name, is_maintenance_only } = req.body;
     
     // Verify vehicle belongs to user
     const vehicle = await Vehicle.findOne({ where: { id: vehicle_id, user_id: req.user.id } });
@@ -35,7 +35,8 @@ exports.createReplacement = async (req, res) => {
       date_installed: date_installed || new Date(),
       notes: notes || null,
       cost: cost !== undefined && cost !== '' ? parseInt(cost, 10) || 0 : 0,
-      workshop_name: workshop_name || null
+      workshop_name: workshop_name || null,
+      is_maintenance_only: Boolean(is_maintenance_only)
     });
     
     // Also update vehicle's current km if the km_installed is higher
@@ -53,7 +54,7 @@ exports.createReplacement = async (req, res) => {
 exports.updateReplacement = async (req, res) => {
   try {
     const { id } = req.params;
-    const { km_installed, date_installed, notes, cost, workshop_name } = req.body;
+    const { km_installed, date_installed, notes, cost, workshop_name, is_maintenance_only } = req.body;
     
     const replacement = await Replacement.findByPk(id, {
       include: [{ model: Vehicle, as: 'vehicle', where: { user_id: req.user.id } }]
@@ -73,6 +74,9 @@ exports.updateReplacement = async (req, res) => {
     }
     if (workshop_name !== undefined) {
       replacement.workshop_name = workshop_name || null;
+    }
+    if (is_maintenance_only !== undefined) {
+      replacement.is_maintenance_only = Boolean(is_maintenance_only);
     }
     await replacement.save();
 

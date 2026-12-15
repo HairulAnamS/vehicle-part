@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../components/DashboardLayout';
+import Pagination from '../../components/Pagination';
 import { fetchAPI } from '../../lib/api';
 import { formatNumber, parseNumber } from '../../lib/utils';
 import Swal from 'sweetalert2';
@@ -32,6 +33,8 @@ export default function FuelLogsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterVehicle, setFilterVehicle] = useState('');
   const [filterFuelType, setFilterFuelType] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   const [formData, setFormData] = useState({
     vehicle_id: '',
@@ -169,19 +172,28 @@ export default function FuelLogsPage() {
     setIsEditModalOpen(true);
   };
 
-  const filteredLogs = fuelLogs.filter((log) => {
+  const filteredLogs = useMemo(() => {
     const q = searchTerm.toLowerCase();
-    const matchesSearch =
-      !q ||
-      log.vehicle?.nopol?.toLowerCase().includes(q) ||
-      log.vehicle?.brand?.toLowerCase().includes(q) ||
-      log.vehicle?.model?.toLowerCase().includes(q) ||
-      log.fuel_type?.toLowerCase().includes(q) ||
-      log.notes?.toLowerCase().includes(q);
-    const matchesVehicle = !filterVehicle || log.vehicle_id === filterVehicle;
-    const matchesFuel = !filterFuelType || log.fuel_type === filterFuelType;
-    return matchesSearch && matchesVehicle && matchesFuel;
-  });
+    return fuelLogs.filter((log) => {
+      const matchesVehicle = !filterVehicle || log.vehicle_id === filterVehicle;
+      if (!matchesVehicle) return false;
+      const matchesFuel = !filterFuelType || log.fuel_type === filterFuelType;
+      if (!matchesFuel) return false;
+      if (!q) return true;
+      return (
+        log.vehicle?.nopol?.toLowerCase().includes(q) ||
+        log.vehicle?.brand?.toLowerCase().includes(q) ||
+        log.vehicle?.model?.toLowerCase().includes(q) ||
+        log.fuel_type?.toLowerCase().includes(q) ||
+        log.notes?.toLowerCase().includes(q)
+      );
+    });
+  }, [fuelLogs, searchTerm, filterVehicle, filterFuelType]);
+
+  const paginatedLogs = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredLogs.slice(start, start + pageSize);
+  }, [filteredLogs, currentPage, pageSize]);
 
   if (authLoading || dataLoading) return <DashboardLayout>Loading...</DashboardLayout>;
 
@@ -303,16 +315,25 @@ export default function FuelLogsPage() {
 
       {/* Search & Filters */}
       <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <input
-          type="text"
-          placeholder="Cari nopol, merek, jenis BBM, atau catatan..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="input-field"
-        />
+        <div className="relative">
+          <i className="fa-solid fa-search text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            type="text"
+            placeholder="Cari nopol, merek, jenis BBM, atau catatan..."
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="input-field pl-10"
+          />
+        </div>
         <select
           value={filterVehicle}
-          onChange={(e) => setFilterVehicle(e.target.value)}
+          onChange={(e) => {
+            setFilterVehicle(e.target.value);
+            setCurrentPage(1);
+          }}
           className="input-field"
         >
           <option value="">Semua Kendaraan</option>
@@ -324,7 +345,10 @@ export default function FuelLogsPage() {
         </select>
         <select
           value={filterFuelType}
-          onChange={(e) => setFilterFuelType(e.target.value)}
+          onChange={(e) => {
+            setFilterFuelType(e.target.value);
+            setCurrentPage(1);
+          }}
           className="input-field"
         >
           <option value="">Semua Jenis BBM</option>
@@ -353,7 +377,7 @@ export default function FuelLogsPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredLogs.map((log) => (
+              {paginatedLogs.map((log) => (
                 <tr key={log.id} className="border-b border-slate-100 hover:bg-slate-50/50">
                   <td className="py-3 px-4 text-sm text-slate-600 whitespace-nowrap">
                     {new Date(log.date_refueled).toLocaleDateString('id-ID', {
@@ -419,7 +443,7 @@ export default function FuelLogsPage() {
 
       {/* Mobile View */}
       <div className="md:hidden space-y-4">
-        {filteredLogs.map((log) => (
+        {paginatedLogs.map((log) => (
           <div key={log.id} className="card space-y-3">
             <div className="flex justify-between items-start">
               <div>
@@ -463,11 +487,21 @@ export default function FuelLogsPage() {
               </div>
             </div>
             {log.notes && <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded">{log.notes}</p>}
-            <div className="flex justify-end gap-4 pt-2 border-t border-slate-100">
-              <button onClick={() => openEditModal(log)} className="text-amber-500 hover:text-amber-700" title="Edit">
+            <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+              <button
+                onClick={() => openEditModal(log)}
+                className="px-3 py-2 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition-colors"
+                title="Edit"
+                aria-label="Edit"
+              >
                 <i className="fa-solid fa-pen-to-square"></i>
               </button>
-              <button onClick={() => handleDelete(log.id)} className="text-red-500 hover:text-red-700" title="Hapus">
+              <button
+                onClick={() => handleDelete(log.id)}
+                className="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                title="Hapus"
+                aria-label="Hapus"
+              >
                 <i className="fa-solid fa-trash"></i>
               </button>
             </div>
@@ -477,6 +511,17 @@ export default function FuelLogsPage() {
           <div className="card text-center py-8 text-slate-500">Belum ada catatan pengisian BBM.</div>
         )}
       </div>
+
+      <Pagination
+        totalItems={filteredLogs.length}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setCurrentPage(1);
+        }}
+      />
 
       {/* Edit Modal */}
       {isEditModalOpen && (

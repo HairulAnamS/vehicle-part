@@ -35,6 +35,11 @@ const Replacement = sequelize.define('Replacement', {
   workshop_name: {
     type: DataTypes.STRING,
     allowNull: true,
+  },
+  is_maintenance_only: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+    allowNull: false,
   }
 }, {
   timestamps: true,

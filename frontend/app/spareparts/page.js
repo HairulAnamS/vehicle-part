@@ -16,6 +16,7 @@ export default function Spareparts() {
   const [isRequestFormOpen, setIsRequestFormOpen] = useState(false);
   const [requestFormData, setRequestFormData] = useState({ name: '', type: 'All', notes: '' });
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterType, setFilterType] = useState('');
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({ id: '', name: '', type: 'All', default_interval_km: '' });
@@ -137,9 +138,11 @@ export default function Spareparts() {
     setIsEditModalOpen(true);
   };
 
-  const filteredSpareparts = spareparts.filter(sp => 
-    sp.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredSpareparts = spareparts.filter((sp) => {
+    const matchesSearch = sp.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesType = !filterType || sp.type === filterType;
+    return matchesSearch && matchesType;
+  });
 
   if (authLoading || dataLoading) return <DashboardLayout>Loading...</DashboardLayout>;
 
@@ -239,6 +242,7 @@ export default function Spareparts() {
               <label className="block text-sm font-medium mb-1">Default Interval KM (Opsional)</label>
               <input
                 type="text"
+                inputMode="numeric"
                 value={formatNumber(formData.default_interval_km)}
                 onChange={(e) => setFormData({...formData, default_interval_km: parseNumber(e.target.value)})}
                 className="input-field"
@@ -274,6 +278,7 @@ export default function Spareparts() {
                 <label className="block text-sm font-medium mb-1">Default Interval KM (Opsional)</label>
                 <input
                   type="text"
+                  inputMode="numeric"
                   value={formatNumber(editFormData.default_interval_km)}
                   onChange={(e) => setEditFormData({...editFormData, default_interval_km: parseNumber(e.target.value)})}
                   className="input-field"
@@ -289,17 +294,31 @@ export default function Spareparts() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="p-4 border-b border-slate-100 bg-slate-50 flex items-center">
-          <i className="fa-solid fa-search text-slate-400 mr-2"></i>
+      {/* Search & Filter */}
+      <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="relative">
+          <i className="fa-solid fa-search text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input 
             type="text" 
-            placeholder="Cari sparepart..." 
-            className="w-full bg-transparent border-none outline-none focus:ring-0 text-sm"
+            placeholder="Cari nama sparepart..." 
+            className="input-field pl-10"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
+        <select
+          value={filterType}
+          onChange={(e) => setFilterType(e.target.value)}
+          className="input-field"
+        >
+          <option value="">Semua Tipe Kendaraan</option>
+          <option value="Motor">Khusus Motor</option>
+          <option value="Mobil">Khusus Mobil</option>
+        </select>
+      </div>
+
+      {/* Desktop View */}
+      <div className="hidden md:block bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -344,6 +363,55 @@ export default function Spareparts() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Mobile View */}
+      <div className="md:hidden space-y-3">
+        {filteredSpareparts.map((sp) => (
+          <div key={sp.id} className="card space-y-2.5">
+            <div className="flex justify-between items-start gap-2">
+              <h3 className="font-bold text-slate-800">{sp.name}</h3>
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full uppercase flex-shrink-0 ${
+                sp.type === 'Motor' ? 'bg-blue-100 text-blue-800' : sp.type === 'Mobil' ? 'bg-indigo-100 text-indigo-800' : 'bg-green-100 text-green-800'
+              }`}>
+                {sp.type}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-sm text-slate-600 pt-1">
+              <span>
+                Default Interval:{' '}
+                <strong className="text-slate-800">
+                  {sp.default_interval_km ? `${formatNumber(sp.default_interval_km)} KM` : '-'}
+                </strong>
+              </span>
+              {user?.is_admin && (
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => openEditModal(sp)}
+                    className="px-3 py-2 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition-colors"
+                    title="Edit"
+                    aria-label="Edit"
+                  >
+                    <i className="fa-solid fa-pen-to-square"></i>
+                  </button>
+                  <button
+                    onClick={() => handleDelete(sp.id)}
+                    className="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                    title="Hapus"
+                    aria-label="Hapus"
+                  >
+                    <i className="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+        {filteredSpareparts.length === 0 && (
+          <div className="card text-center py-8 text-slate-500">
+            Belum ada data sparepart.
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );

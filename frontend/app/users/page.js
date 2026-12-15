@@ -73,13 +73,16 @@ export default function UsersPage() {
       </div>
 
       <div className="mb-6">
-        <input
-          type="text"
-          placeholder="Cari nama atau email pengguna..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="input-field max-w-md"
-        />
+        <div className="relative max-w-md">
+          <i className="fa-solid fa-search text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            type="text"
+            placeholder="Cari nama atau email pengguna..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="input-field pl-10"
+          />
+        </div>
       </div>
 
       {/* Desktop View */}

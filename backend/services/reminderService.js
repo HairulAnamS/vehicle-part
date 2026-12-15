@@ -26,9 +26,9 @@ exports.getUserReminders = async (userId) => {
     settingsMap.set(`${s.vehicle_id}-${s.sparepart_id}`, s.replacement_km);
   });
 
-  // 3. For each vehicle, get the LATEST replacement for each sparepart
+  // 3. For each vehicle, get the LATEST actual replacement (exclude maintenance-only logs)
   const replacements = await Replacement.findAll({
-    where: { vehicle_id: vehicleIds },
+    where: { vehicle_id: vehicleIds, is_maintenance_only: false },
     include: [
       { model: Vehicle, as: 'vehicle' },
       { model: Sparepart, as: 'sparepart' }
@@ -104,7 +104,7 @@ exports.getVehiclePartStatuses = async (userId) => {
   });
 
   const replacements = await Replacement.findAll({
-    where: { vehicle_id: vehicleIds },
+    where: { vehicle_id: vehicleIds, is_maintenance_only: false },
     order: [['date_installed', 'DESC']]
   });
 

@@ -31,12 +31,22 @@ export default function DashboardLayout({ children }) {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-slate-50/80 flex flex-col md:flex-row">
       {/* Mobile Navbar */}
-      <div className="md:hidden bg-blue-900 text-white p-4 flex justify-between items-center">
-        <h1 className="text-xl font-bold"><i className="fa-solid fa-wrench mr-2"></i>Vehicle Part</h1>
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2">
-          {isMobileMenuOpen ? 'Tutup' : 'Menu'}
+      <div className="md:hidden bg-gradient-to-r from-blue-950 to-blue-900 text-white px-4 py-3.5 flex justify-between items-center shadow-sm sticky top-0 z-40">
+        <Link href="/dashboard" className="text-lg font-bold flex items-center gap-2">
+          <span className="w-8 h-8 rounded-lg bg-blue-500/30 border border-blue-400/30 flex items-center justify-center">
+            <i className="fa-solid fa-wrench text-sm text-blue-200"></i>
+          </span>
+          <span>Vehicle Part</span>
+        </Link>
+        <button
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          className="px-3 py-1.5 rounded-lg bg-blue-800/70 hover:bg-blue-800 text-sm font-medium flex items-center gap-2 transition-colors"
+          aria-label="Toggle Menu"
+        >
+          <i className={`fa-solid ${isMobileMenuOpen ? 'fa-xmark' : 'fa-bars'}`}></i>
+          <span>{isMobileMenuOpen ? 'Tutup' : 'Menu'}</span>
         </button>
       </div>
 
@@ -44,29 +54,40 @@ export default function DashboardLayout({ children }) {
       <div
         className={`${isMobileMenuOpen ? 'block' : 'hidden'} md:flex md:flex-col md:sticky md:top-0 md:h-screen md:overflow-y-auto w-full ${
           isSidebarCollapsed ? 'md:w-20' : 'md:w-64'
-        } bg-blue-900 text-white flex-shrink-0 transition-all duration-200`}
+        } bg-gradient-to-b from-blue-950 via-blue-900 to-blue-900 text-white flex-shrink-0 transition-all duration-200 shadow-lg`}
       >
-        <div className={`hidden md:flex items-center ${isSidebarCollapsed ? 'justify-center px-3' : 'justify-between px-6'} py-6`}>
+        <div className={`hidden md:flex items-center ${isSidebarCollapsed ? 'justify-center px-3' : 'justify-between px-5'} py-5 border-b border-blue-800/60`}>
           {!isSidebarCollapsed && (
-            <h1 className="text-2xl font-bold tracking-tight whitespace-nowrap">
-              <i className="fa-solid fa-wrench mr-2"></i>Vehicle Part
-            </h1>
+            <Link href="/dashboard" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight whitespace-nowrap">
+              <span className="w-8 h-8 rounded-lg bg-blue-500/30 border border-blue-400/30 flex items-center justify-center">
+                <i className="fa-solid fa-wrench text-sm text-blue-200"></i>
+              </span>
+              <span>Vehicle Part</span>
+            </Link>
           )}
           <button
             type="button"
             onClick={toggleSidebar}
-            className="p-2 rounded-lg text-blue-200 hover:bg-blue-800 hover:text-white transition-colors"
+            className="p-2 rounded-lg text-blue-200 hover:bg-blue-800/80 hover:text-white transition-colors"
             title={isSidebarCollapsed ? 'Perluas Sidebar' : 'Kecilkan Sidebar'}
             aria-label={isSidebarCollapsed ? 'Perluas Sidebar' : 'Kecilkan Sidebar'}
           >
             <i className={`fa-solid ${isSidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'}`}></i>
           </button>
         </div>
-        <div className={`${isSidebarCollapsed ? 'md:px-2' : 'md:px-4'} px-4 py-2 flex-1`}>
+        <div className={`${isSidebarCollapsed ? 'md:px-2' : 'md:px-3.5'} px-4 py-4 flex-1`}>
           {!isSidebarCollapsed && (
-            <p className="text-sm text-blue-200 mb-6 px-2 truncate">Halo, {user?.name}</p>
+            <div className="mb-5 px-3 py-2.5 rounded-xl bg-blue-800/40 border border-blue-700/40 flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-blue-500/40 flex items-center justify-center flex-shrink-0">
+                <i className="fa-solid fa-user text-xs text-blue-100"></i>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-white truncate">{user?.name}</p>
+                <p className="text-[11px] text-blue-200/80">{user?.is_admin ? 'Administrator' : 'Pengguna'}</p>
+              </div>
+            </div>
           )}
-          <nav className="space-y-2">
+          <nav className="space-y-1.5">
             {navigation.map((item) => {
               const isActive = pathname === item.href;
               return (
@@ -74,14 +95,14 @@ export default function DashboardLayout({ children }) {
                   key={item.name}
                   href={item.href}
                   title={isSidebarCollapsed ? item.name : undefined}
-                  className={`flex items-center ${isSidebarCollapsed ? 'md:justify-center md:px-2' : ''} px-4 py-2.5 rounded-lg transition-colors ${
+                  className={`flex items-center ${isSidebarCollapsed ? 'md:justify-center md:px-2' : ''} px-3.5 py-2.5 rounded-xl transition-all ${
                     isActive 
-                      ? 'bg-blue-800 text-white font-medium' 
-                      : 'text-blue-100 hover:bg-blue-800 hover:text-white'
+                      ? 'bg-blue-700/90 text-white font-semibold shadow-sm border border-blue-500/30' 
+                      : 'text-blue-100/90 hover:bg-blue-800/60 hover:text-white'
                   }`}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  <i className={`fa-solid ${item.icon} hidden md:inline-block ${isSidebarCollapsed ? 'text-lg' : 'w-6'}`}></i>
+                  <i className={`fa-solid ${item.icon} hidden md:inline-block ${isSidebarCollapsed ? 'text-lg' : 'w-6 text-center mr-2'}`}></i>
                   <span className={isSidebarCollapsed ? 'md:hidden' : ''}>{item.name}</span>
                 </Link>
               );
@@ -89,9 +110,9 @@ export default function DashboardLayout({ children }) {
             <button 
               onClick={logout}
               title={isSidebarCollapsed ? 'Logout' : undefined}
-              className={`w-full flex items-center ${isSidebarCollapsed ? 'md:justify-center md:px-2' : ''} text-left px-4 py-2.5 mt-4 rounded-lg text-red-300 hover:bg-red-900/50 transition-colors`}
+              className={`w-full flex items-center ${isSidebarCollapsed ? 'md:justify-center md:px-2' : ''} text-left px-3.5 py-2.5 mt-4 rounded-xl text-red-300 hover:bg-red-900/40 hover:text-red-200 transition-colors cursor-pointer`}
             >
-              <i className={`fa-solid fa-right-from-bracket hidden md:inline-block ${isSidebarCollapsed ? 'text-lg' : 'w-6'}`}></i>
+              <i className={`fa-solid fa-right-from-bracket hidden md:inline-block ${isSidebarCollapsed ? 'text-lg' : 'w-6 text-center mr-2'}`}></i>
               <span className={isSidebarCollapsed ? 'md:hidden' : ''}>Logout</span>
             </button>
           </nav>
@@ -99,8 +120,8 @@ export default function DashboardLayout({ children }) {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto p-4 md:p-8">
-        <div className="max-w-6xl mx-auto">
+      <div className="flex-1 min-w-0 overflow-auto p-4 md:p-8">
+        <div className="w-full">
           {children}
         </div>
       </div>

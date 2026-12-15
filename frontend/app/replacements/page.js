@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../components/DashboardLayout';
+import Pagination from '../../components/Pagination';
 import { fetchAPI } from '../../lib/api';
 import { formatNumber, parseNumber } from '../../lib/utils';
 import Swal from 'sweetalert2';
@@ -17,6 +18,9 @@ export default function Replacements() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterVehicle, setFilterVehicle] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   
   const [formData, setFormData] = useState({
     vehicle_id: '',
@@ -25,7 +29,8 @@ export default function Replacements() {
     date_installed: new Date().toISOString().split('T')[0],
     cost: '',
     workshop_name: '',
-    notes: ''
+    notes: '',
+    is_maintenance_only: false
   });
 
   const [editFormData, setEditFormData] = useState({
@@ -34,7 +39,8 @@ export default function Replacements() {
     date_installed: '',
     cost: '',
     workshop_name: '',
-    notes: ''
+    notes: '',
+    is_maintenance_only: false
   });
 
   useEffect(() => {
@@ -72,7 +78,8 @@ export default function Replacements() {
           date_installed: formData.date_installed,
           cost: parseInt(formData.cost) || 0,
           workshop_name: formData.workshop_name,
-          notes: formData.notes
+          notes: formData.notes,
+          is_maintenance_only: Boolean(formData.is_maintenance_only)
         })
       });
       Swal.close();
@@ -84,7 +91,8 @@ export default function Replacements() {
         date_installed: new Date().toISOString().split('T')[0],
         cost: '',
         workshop_name: '',
-        notes: ''
+        notes: '',
+        is_maintenance_only: false
       });
       loadData();
     } catch (err) {
@@ -103,7 +111,8 @@ export default function Replacements() {
           date_installed: editFormData.date_installed,
           cost: parseInt(editFormData.cost) || 0,
           workshop_name: editFormData.workshop_name,
-          notes: editFormData.notes
+          notes: editFormData.notes,
+          is_maintenance_only: Boolean(editFormData.is_maintenance_only)
         })
       });
       Swal.close();
@@ -147,7 +156,8 @@ export default function Replacements() {
       date_installed: new Date(rep.date_installed).toISOString().split('T')[0],
       cost: rep.cost || '',
       workshop_name: rep.workshop_name || '',
-      notes: rep.notes || ''
+      notes: rep.notes || '',
+      is_maintenance_only: Boolean(rep.is_maintenance_only)
     });
     setIsEditModalOpen(true);
   };
@@ -155,19 +165,34 @@ export default function Replacements() {
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('id-ID', {
       year: 'numeric',
-      month: 'long',
+      month: 'short',
       day: 'numeric'
     });
   };
 
-  const filteredReplacements = replacements.filter(rep => {
+  const filteredReplacements = useMemo(() => {
     const searchLower = searchTerm.toLowerCase();
-    const vehName = `${rep.vehicle?.nopol} ${rep.vehicle?.brand} ${rep.vehicle?.model}`.toLowerCase();
-    const spName = rep.sparepart?.name?.toLowerCase() || '';
-    const workshopText = rep.workshop_name?.toLowerCase() || '';
-    const notesText = rep.notes?.toLowerCase() || '';
-    return vehName.includes(searchLower) || spName.includes(searchLower) || workshopText.includes(searchLower) || notesText.includes(searchLower);
-  });
+    return replacements.filter((rep) => {
+      const matchesVehicle = !filterVehicle || rep.vehicle_id === filterVehicle;
+      if (!matchesVehicle) return false;
+      if (!searchLower) return true;
+      const vehName = `${rep.vehicle?.nopol} ${rep.vehicle?.brand} ${rep.vehicle?.model}`.toLowerCase();
+      const spName = rep.sparepart?.name?.toLowerCase() || '';
+      const workshopText = rep.workshop_name?.toLowerCase() || '';
+      const notesText = rep.notes?.toLowerCase() || '';
+      return (
+        vehName.includes(searchLower) ||
+        spName.includes(searchLower) ||
+        workshopText.includes(searchLower) ||
+        notesText.includes(searchLower)
+      );
+    });
+  }, [replacements, searchTerm, filterVehicle]);
+
+  const paginatedReplacements = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredReplacements.slice(start, start + pageSize);
+  }, [filteredReplacements, currentPage, pageSize]);
 
   if (authLoading || dataLoading) return <DashboardLayout>Loading...</DashboardLayout>;
 
@@ -213,17 +238,51 @@ export default function Replacements() {
                 <option value="">
                   {formData.vehicle_id ? "-- Pilih Sparepart --" : "-- Pilih Kendaraan Dulu --"}
                 </option>
-                {formData.vehicle_id && vehicles
-                  .find(v => v.id === formData.vehicle_id)?.sparepart_settings
-                  ?.map(setting => {
-                    const sp = spareparts.find(s => s.id === setting.sparepart_id);
-                    if (!sp) return null;
-                    return (
+                {(() => {
+                  if (!formData.vehicle_id) return null;
+                  const selectedVehicle = vehicles.find((v) => v.id === formData.vehicle_id);
+                  if (!selectedVehicle) return null;
+
+                  const scheduledSettings = (selectedVehicle.sparepart_settings || []).filter(
+                    (s) => s.replacement_km && s.replacement_km > 0
+                  );
+                  const scheduledIds = new Set(scheduledSettings.map((s) => s.sparepart_id));
+
+                  const scheduledOptions = scheduledSettings
+                    .map((setting) => {
+                      const sp = spareparts.find((s) => s.id === setting.sparepart_id);
+                      if (!sp) return null;
+                      return (
+                        <option key={sp.id} value={sp.id}>
+                          {sp.name} (Ganti tiap {formatNumber(setting.replacement_km)} KM)
+                        </option>
+                      );
+                    })
+                    .filter(Boolean);
+
+                  const otherOptions = spareparts
+                    .filter(
+                      (sp) =>
+                        !scheduledIds.has(sp.id) &&
+                        (sp.type === 'All' || sp.type === selectedVehicle.type)
+                    )
+                    .map((sp) => (
                       <option key={sp.id} value={sp.id}>
-                        {sp.name} (Ganti tiap {formatNumber(setting.replacement_km)} KM)
+                        {sp.name}
                       </option>
-                    );
-                  })}
+                    ));
+
+                  return (
+                    <>
+                      {scheduledOptions.length > 0 && (
+                        <optgroup label="Terjadwal (Dengan Reminder)">{scheduledOptions}</optgroup>
+                      )}
+                      {otherOptions.length > 0 && (
+                        <optgroup label="Lainnya (Tanpa Reminder)">{otherOptions}</optgroup>
+                      )}
+                    </>
+                  );
+                })()}
               </select>
             </div>
             <div>
@@ -280,6 +339,24 @@ export default function Replacements() {
                 placeholder="Contoh: Merk oli, nama bengkel, atau catatan lainnya..."
               />
             </div>
+            <div className="md:col-span-2">
+              <label className="flex items-start gap-3 p-3.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100/70 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={formData.is_maintenance_only}
+                  onChange={(e) => setFormData({...formData, is_maintenance_only: e.target.checked})}
+                  className="mt-0.5 w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                />
+                <div>
+                  <span className="block text-sm font-medium text-slate-800">
+                    Hanya Perawatan / Pembersihan (Jangan Reset Reminder)
+                  </span>
+                  <span className="block text-xs text-slate-500 mt-0.5">
+                    Centang jika hanya membersihkan atau menyetel tanpa mengganti part baru. Biaya tetap tercatat, namun hitungan KM reminder tidak di-reset.
+                  </span>
+                </div>
+              </label>
+            </div>
             <div className="md:col-span-2 flex justify-end gap-2 mt-4">
               <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
               <button type="submit" className="btn-primary">Simpan</button>
@@ -290,7 +367,7 @@ export default function Replacements() {
 
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-6 w-full max-w-sm">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl">
             <h3 className="text-lg font-bold mb-4">Edit Riwayat</h3>
             <form onSubmit={handleEditSubmit}>
               <div className="mb-4">
@@ -346,6 +423,19 @@ export default function Replacements() {
                   placeholder="Contoh: Merk oli, nama bengkel, atau catatan lainnya..."
                 />
               </div>
+              <div className="mb-4">
+                <label className="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editFormData.is_maintenance_only}
+                    onChange={(e) => setEditFormData({...editFormData, is_maintenance_only: e.target.checked})}
+                    className="mt-0.5 w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                  />
+                  <span className="text-xs sm:text-sm text-slate-700 font-medium">
+                    Hanya Perawatan / Pembersihan (Jangan Reset Reminder)
+                  </span>
+                </label>
+              </div>
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setIsEditModalOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
                 <button type="submit" className="btn-primary bg-amber-500 hover:bg-amber-600">Update</button>
@@ -355,17 +445,35 @@ export default function Replacements() {
         </div>
       )}
 
-      <div className="mb-6">
-        <div className="relative max-w-md">
+      <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="relative">
           <i className="fa-solid fa-search text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input 
             type="text" 
             placeholder="Cari riwayat ganti (Nopol, Kendaraan, Sparepart, Bengkel, Catatan)..." 
             className="input-field pl-10"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
+        <select
+          value={filterVehicle}
+          onChange={(e) => {
+            setFilterVehicle(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="input-field"
+        >
+          <option value="">Semua Kendaraan</option>
+          {vehicles.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.nopol} ({v.brand} {v.model})
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Desktop View */}
@@ -374,8 +482,8 @@ export default function Replacements() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="py-3 px-4 font-bold text-slate-700">Tanggal</th>
-                <th className="py-3 px-4 font-bold text-slate-700">Kendaraan</th>
+                <th className="py-3 px-4 font-bold text-slate-700 min-w-[130px] whitespace-nowrap">Tanggal</th>
+                <th className="py-3 px-4 font-bold text-slate-700 min-w-[140px] whitespace-nowrap">Kendaraan</th>
                 <th className="py-3 px-4 font-bold text-slate-700">Sparepart</th>
                 <th className="py-3 px-4 font-bold text-slate-700 text-right">KM Terpasang</th>
                 <th className="py-3 px-4 font-bold text-slate-700">Bengkel</th>
@@ -385,11 +493,18 @@ export default function Replacements() {
               </tr>
             </thead>
             <tbody>
-              {filteredReplacements.map((rep) => (
+              {paginatedReplacements.map((rep) => (
                 <tr key={rep.id} className="border-b border-slate-100 hover:bg-slate-50/50">
-                  <td className="py-3 px-4 text-slate-600 text-sm">{formatDate(rep.date_installed)}</td>
-                  <td className="py-3 px-4 font-medium text-slate-800">{rep.vehicle?.nopol}</td>
-                  <td className="py-3 px-4 text-slate-700">{rep.sparepart?.name}</td>
+                  <td className="py-3 px-4 text-slate-600 text-sm whitespace-nowrap">{formatDate(rep.date_installed)}</td>
+                  <td className="py-3 px-4 font-medium text-slate-800 whitespace-nowrap">{rep.vehicle?.nopol}</td>
+                  <td className="py-3 px-4 text-slate-700">
+                    <span>{rep.sparepart?.name}</span>
+                    {rep.is_maintenance_only && (
+                      <span className="ml-2 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                        Perawatan
+                      </span>
+                    )}
+                  </td>
                   <td className="py-3 px-4 text-slate-600 text-right font-medium">{formatNumber(rep.km_installed)}</td>
                   <td className="py-3 px-4 text-slate-600 text-sm">{rep.workshop_name || '-'}</td>
                   <td className="py-3 px-4 text-slate-700 text-right font-medium whitespace-nowrap">
@@ -426,7 +541,7 @@ export default function Replacements() {
 
       {/* Mobile View */}
       <div className="md:hidden space-y-4">
-        {filteredReplacements.map((rep) => (
+        {paginatedReplacements.map((rep) => (
           <div key={rep.id} className="card space-y-3">
             <div className="flex justify-between items-start gap-2">
               <div>
@@ -435,9 +550,16 @@ export default function Replacements() {
                   {rep.vehicle?.brand} {rep.vehicle?.model}
                 </p>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
-                {rep.sparepart?.name}
-              </span>
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
+                  {rep.sparepart?.name}
+                </span>
+                {rep.is_maintenance_only && (
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                    Perawatan
+                  </span>
+                )}
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
@@ -460,11 +582,21 @@ export default function Replacements() {
               </div>
             </div>
             {rep.notes && <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded">{rep.notes}</p>}
-            <div className="flex justify-end gap-4 pt-2 border-t border-slate-100">
-              <button onClick={() => openEditModal(rep)} className="text-amber-500 hover:text-amber-700" title="Edit">
+            <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+              <button
+                onClick={() => openEditModal(rep)}
+                className="px-3 py-2 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition-colors"
+                title="Edit"
+                aria-label="Edit"
+              >
                 <i className="fa-solid fa-pen-to-square"></i>
               </button>
-              <button onClick={() => handleDelete(rep.id)} className="text-red-500 hover:text-red-700" title="Hapus">
+              <button
+                onClick={() => handleDelete(rep.id)}
+                className="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                title="Hapus"
+                aria-label="Hapus"
+              >
                 <i className="fa-solid fa-trash"></i>
               </button>
             </div>
@@ -474,6 +606,17 @@ export default function Replacements() {
           <div className="card text-center py-8 text-slate-500">Belum ada riwayat pergantian.</div>
         )}
       </div>
+
+      <Pagination
+        totalItems={filteredReplacements.length}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setCurrentPage(1);
+        }}
+      />
     </DashboardLayout>
   );
 }

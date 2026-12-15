@@ -24,6 +24,11 @@ export default function SettingsPage() {
     newPassword: '',
     confirmPassword: '',
   });
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -156,6 +161,7 @@ export default function SettingsPage() {
               <label className="block text-sm font-medium mb-1">Batas KM Peringatan Awal (Warning)</label>
               <input
                 type="text"
+                inputMode="numeric"
                 value={formatNumber(profileForm.warning_km_threshold)}
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, warning_km_threshold: parseNumber(e.target.value) })
@@ -201,35 +207,65 @@ export default function SettingsPage() {
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-1">Password Saat Ini</label>
-              <input
-                type="password"
-                value={passwordForm.currentPassword}
-                onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                className="input-field"
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPasswords.current ? 'text' : 'password'}
+                  value={passwordForm.currentPassword}
+                  onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                  className="input-field pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords({ ...showPasswords, current: !showPasswords.current })}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label={showPasswords.current ? 'Sembunyikan password' : 'Lihat password'}
+                >
+                  <i className={`fa-solid ${showPasswords.current ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
+                </button>
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Password Baru</label>
-              <input
-                type="password"
-                value={passwordForm.newPassword}
-                onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                className="input-field"
-                minLength={6}
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPasswords.new ? 'text' : 'password'}
+                  value={passwordForm.newPassword}
+                  onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                  className="input-field pr-10"
+                  minLength={6}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords({ ...showPasswords, new: !showPasswords.new })}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label={showPasswords.new ? 'Sembunyikan password' : 'Lihat password'}
+                >
+                  <i className={`fa-solid ${showPasswords.new ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
+                </button>
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Konfirmasi Password Baru</label>
-              <input
-                type="password"
-                value={passwordForm.confirmPassword}
-                onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                className="input-field"
-                minLength={6}
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPasswords.confirm ? 'text' : 'password'}
+                  value={passwordForm.confirmPassword}
+                  onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                  className="input-field pr-10"
+                  minLength={6}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label={showPasswords.confirm ? 'Sembunyikan password' : 'Lihat password'}
+                >
+                  <i className={`fa-solid ${showPasswords.confirm ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
+                </button>
+              </div>
             </div>
             <div className="pt-2 flex justify-end">
               <button type="submit" className="btn-primary">

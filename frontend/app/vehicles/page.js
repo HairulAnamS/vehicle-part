@@ -225,12 +225,12 @@ export default function Vehicles() {
 
   return (
     <DashboardLayout>
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">Daftar Kendaraan</h2>
           <p className="text-slate-500">Kelola data kendaraan Anda</p>
         </div>
-        <button onClick={() => setIsFormOpen(true)} className="btn-primary">
+        <button onClick={() => setIsFormOpen(true)} className="btn-primary whitespace-nowrap">
           + Tambah Kendaraan
         </button>
       </div>
@@ -565,11 +565,21 @@ export default function Vehicles() {
                 </span>
                 <h3 className="text-xl font-bold mt-2">{v.nopol}</h3>
               </div>
-              <div className="flex gap-2">
-                <button onClick={() => openEditForm(v)} className="text-amber-500 hover:text-amber-700" title="Edit Kendaraan">
+              <div className="flex gap-3 md:gap-2">
+                <button
+                  onClick={() => openEditForm(v)}
+                  className="p-2.5 md:p-1 rounded-lg bg-amber-50 md:bg-transparent text-amber-600 md:text-amber-500 hover:bg-amber-100 md:hover:bg-transparent md:hover:text-amber-700 transition-colors"
+                  title="Edit Kendaraan"
+                  aria-label="Edit Kendaraan"
+                >
                   <i className="fa-solid fa-pen-to-square"></i>
                 </button>
-                <button onClick={() => handleDelete(v.id)} className="text-red-500 hover:text-red-700" title="Hapus Kendaraan">
+                <button
+                  onClick={() => handleDelete(v.id)}
+                  className="p-2.5 md:p-1 rounded-lg bg-red-50 md:bg-transparent text-red-600 md:text-red-500 hover:bg-red-100 md:hover:bg-transparent md:hover:text-red-700 transition-colors"
+                  title="Hapus Kendaraan"
+                  aria-label="Hapus Kendaraan"
+                >
                   <i className="fa-solid fa-trash"></i>
                 </button>
               </div>

@@ -98,10 +98,13 @@ export default function Dashboard() {
     <DashboardLayout>
       <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-800">Dashboard</h2>
-          <p className="text-slate-500">Ringkasan pengingat, kondisi sparepart, dan biaya perawatan kendaraan Anda</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Dashboard</h2>
+          <p className="text-slate-500 text-sm sm:text-base">
+            Ringkasan pengingat, kondisi sparepart, dan biaya perawatan kendaraan Anda
+          </p>
         </div>
-        <button onClick={() => router.push('/vehicles')} className="btn-primary text-sm whitespace-nowrap">
+        <button onClick={() => router.push('/vehicles')} className="btn-primary text-sm whitespace-nowrap inline-flex items-center gap-2">
+          <i className="fa-solid fa-gauge"></i>
           Update KM Kendaraan
         </button>
       </div>
