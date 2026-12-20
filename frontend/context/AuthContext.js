@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchAPI } from '../lib/api';
+import Swal from 'sweetalert2';
+import { fetchAPI, isSessionExpired, clearSessionStorage } from '../lib/api';
 
 const AuthContext = createContext();
 
@@ -10,21 +11,72 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const isHandlingExpiryRef = useRef(false);
   const router = useRouter();
+
+  const handleSessionExpired = useCallback(async () => {
+    if (isHandlingExpiryRef.current) return;
+    isHandlingExpiryRef.current = true;
+
+    clearSessionStorage();
+    setUser(null);
+
+    await Swal.fire({
+      title: 'Sesi Berakhir',
+      text: 'Sesi login Anda telah berakhir (lebih dari 1 hari). Silakan login kembali.',
+      icon: 'warning',
+      confirmButtonText: 'Login Ulang',
+      allowOutsideClick: false,
+    });
+
+    router.push('/login');
+    isHandlingExpiryRef.current = false;
+  }, [router]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
     const storedUser = localStorage.getItem('user');
     const savedSidebar = localStorage.getItem('sidebarCollapsed');
-    
-    if (token && storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
+
     if (savedSidebar === 'true') {
       setIsSidebarCollapsed(true);
     }
+
+    if (token && storedUser) {
+      if (isSessionExpired()) {
+        setLoading(false);
+        handleSessionExpired();
+        return;
+      }
+      setUser(JSON.parse(storedUser));
+    }
+
     setLoading(false);
-  }, []);
+  }, [handleSessionExpired]);
+
+  useEffect(() => {
+    const onExpiredEvent = () => {
+      if (localStorage.getItem('token')) {
+        handleSessionExpired();
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && localStorage.getItem('token') && isSessionExpired()) {
+        handleSessionExpired();
+      }
+    };
+
+    window.addEventListener('auth:session-expired', onExpiredEvent);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', onVisibilityChange);
+
+    return () => {
+      window.removeEventListener('auth:session-expired', onExpiredEvent);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', onVisibilityChange);
+    };
+  }, [handleSessionExpired]);
 
   const toggleSidebar = () => {
     setIsSidebarCollapsed((prev) => {
@@ -42,8 +94,9 @@ export const AuthProvider = ({ children }) => {
       });
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
+      localStorage.setItem('loginAt', String(Date.now()));
       setUser(data.user);
-      
+
       const seenGuideKey = `hasSeenGuide_${data.user.id}`;
       if (!localStorage.getItem(seenGuideKey)) {
         localStorage.setItem(seenGuideKey, 'true');
@@ -51,7 +104,7 @@ export const AuthProvider = ({ children }) => {
       } else {
         router.push('/dashboard');
       }
-      
+
       return { success: true };
     } catch (err) {
       return { success: false, error: err.message };
@@ -71,8 +124,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    clearSessionStorage();
     setUser(null);
     router.push('/login');
   };

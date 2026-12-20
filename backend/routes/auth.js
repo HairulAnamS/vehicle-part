@@ -10,5 +10,6 @@ router.get('/profile', auth, authController.getProfile);
 router.put('/profile', auth, authController.updateProfile);
 router.put('/password', auth, authController.changePassword);
 router.get('/users', auth, adminAuth, authController.getAllUsers);
+router.delete('/users/:id', auth, adminAuth, authController.deleteUser);
 
 module.exports = router;

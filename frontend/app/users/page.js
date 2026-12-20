@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '../../components/DashboardLayout';
 import { fetchAPI } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import Swal from 'sweetalert2';
 
 export default function UsersPage() {
   const { user, loading: authLoading } = useAuth();
@@ -12,6 +13,17 @@ export default function UsersPage() {
   const [users, setUsers] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const loadUsers = useCallback(async () => {
+    try {
+      const data = await fetchAPI('/auth/users');
+      setUsers(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setDataLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (authLoading) return;
@@ -22,19 +34,32 @@ export default function UsersPage() {
       return;
     }
 
-    const loadUsers = async () => {
-      try {
-        const data = await fetchAPI('/auth/users');
-        setUsers(data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setDataLoading(false);
-      }
-    };
-
     loadUsers();
-  }, [authLoading, user, router]);
+  }, [authLoading, user, router, loadUsers]);
+
+  const handleDeleteUser = async (targetUser) => {
+    const result = await Swal.fire({
+      title: 'Hapus Pengguna?',
+      text: `User "${targetUser.name}" (${targetUser.email}) beserta seluruh data kendaraan dan riwayatnya akan dihapus permanen!`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#64748b',
+      confirmButtonText: 'Ya, hapus!',
+      cancelButtonText: 'Batal',
+    });
+
+    if (result.isConfirmed) {
+      Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        await fetchAPI(`/auth/users/${targetUser.id}`, { method: 'DELETE' });
+        Swal.fire('Berhasil', 'Pengguna berhasil dihapus.', 'success');
+        loadUsers();
+      } catch (err) {
+        Swal.fire('Error', err.message, 'error');
+      }
+    }
+  };
 
   const formatRegistrationDateTime = (dateString) => {
     if (!dateString) return '-';
@@ -95,8 +120,9 @@ export default function UsersPage() {
                 <th className="py-3 px-4 font-bold text-slate-700">Nama</th>
                 <th className="py-3 px-4 font-bold text-slate-700">Email</th>
                 <th className="py-3 px-4 font-bold text-slate-700">Role</th>
-                <th className="py-3 px-4 font-bold text-slate-700">Tanggal & Jam Registrasi</th>
+                <th className="py-3 px-4 font-bold text-slate-700">Tanggal &amp; Jam Registrasi</th>
                 <th className="py-3 px-4 font-bold text-slate-700">Reminder Email</th>
+                <th className="py-3 px-4 font-bold text-slate-700 text-center w-24 whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -130,11 +156,25 @@ export default function UsersPage() {
                       {u.email_reminder_enabled !== false ? 'Aktif' : 'Nonaktif'}
                     </span>
                   </td>
+                  <td className="py-3 px-4 text-center whitespace-nowrap">
+                    {!u.is_admin && u.id !== user.id ? (
+                      <button
+                        onClick={() => handleDeleteUser(u)}
+                        className="text-red-500 hover:text-red-700"
+                        title="Hapus User"
+                        aria-label={`Hapus ${u.name}`}
+                      >
+                        <i className="fa-solid fa-trash"></i>
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-300">-</span>
+                    )}
+                  </td>
                 </tr>
               ))}
               {filteredUsers.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="py-8 text-center text-slate-500">
+                  <td colSpan="7" className="py-8 text-center text-slate-500">
                     Tidak ada pengguna yang sesuai dengan pencarian.
                   </td>
                 </tr>
@@ -163,17 +203,29 @@ export default function UsersPage() {
                 {u.is_admin ? 'Admin' : 'User'}
               </span>
             </div>
-            <div className="pt-2 border-t border-slate-100 text-xs text-slate-500 flex justify-between items-center">
-              <span>Registrasi: {formatRegistrationDateTime(u.createdAt)}</span>
-              <span
-                className={`px-2 py-0.5 rounded-full font-semibold ${
-                  u.email_reminder_enabled !== false
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-slate-100 text-slate-500'
-                }`}
-              >
-                {u.email_reminder_enabled !== false ? 'Email Aktif' : 'Email Nonaktif'}
-              </span>
+            <div className="pt-2 border-t border-slate-100 text-xs text-slate-500 flex justify-between items-center gap-2">
+              <div className="space-y-1">
+                <span className="block">Registrasi: {formatRegistrationDateTime(u.createdAt)}</span>
+                <span
+                  className={`inline-block px-2 py-0.5 rounded-full font-semibold ${
+                    u.email_reminder_enabled !== false
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {u.email_reminder_enabled !== false ? 'Email Aktif' : 'Email Nonaktif'}
+                </span>
+              </div>
+              {!u.is_admin && u.id !== user.id && (
+                <button
+                  onClick={() => handleDeleteUser(u)}
+                  className="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors flex-shrink-0"
+                  title="Hapus User"
+                  aria-label={`Hapus ${u.name}`}
+                >
+                  <i className="fa-solid fa-trash"></i>
+                </button>
+              )}
             </div>
           </div>
         ))}

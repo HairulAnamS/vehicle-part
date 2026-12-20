@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { User } = require('../models');
+const { sequelize, User, Vehicle, Replacement, VehicleSparepart, FuelLog, ReminderHistory } = require('../models');
 
 exports.register = async (req, res) => {
   try {
@@ -139,6 +139,48 @@ exports.getAllUsers = async (req, res) => {
       order: [['createdAt', 'DESC']]
     });
     res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (id === req.user.id) {
+      return res.status(400).json({ error: 'Tidak dapat menghapus akun yang sedang digunakan.' });
+    }
+
+    const targetUser = await User.findByPk(id);
+    if (!targetUser) {
+      return res.status(404).json({ error: 'User tidak ditemukan' });
+    }
+
+    if (targetUser.is_admin) {
+      return res.status(400).json({ error: 'Tidak dapat menghapus akun Administrator.' });
+    }
+
+    await sequelize.transaction(async (t) => {
+      const vehicles = await Vehicle.findAll({
+        where: { user_id: id },
+        attributes: ['id'],
+        transaction: t
+      });
+      const vehicleIds = vehicles.map((v) => v.id);
+
+      if (vehicleIds.length > 0) {
+        await Replacement.destroy({ where: { vehicle_id: vehicleIds }, transaction: t });
+        await VehicleSparepart.destroy({ where: { vehicle_id: vehicleIds }, transaction: t });
+        await FuelLog.destroy({ where: { vehicle_id: vehicleIds }, transaction: t });
+        await Vehicle.destroy({ where: { user_id: id }, transaction: t });
+      }
+
+      await ReminderHistory.destroy({ where: { user_id: id }, transaction: t });
+      await targetUser.destroy({ transaction: t });
+    });
+
+    res.json({ message: 'User dan seluruh data terkait berhasil dihapus' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
