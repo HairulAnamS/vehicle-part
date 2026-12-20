@@ -8,7 +8,7 @@ import { formatNumber, parseNumber } from '../../lib/utils';
 import Swal from 'sweetalert2';
 import { useAuth } from '../../context/AuthContext';
 
-const FUEL_TYPES = ['Pertalite', 'Pertamax', 'Pertamax Turbo', 'Lainnya'];
+const FUEL_TYPES = ['Pertalite', 'Pertamax', 'Pertamax Turbo', 'Pertamina Dex', 'Solar', 'Lainnya'];
 
 const getFuelBadgeClass = (fuelType) => {
   switch (fuelType) {
@@ -18,6 +18,10 @@ const getFuelBadgeClass = (fuelType) => {
       return 'bg-blue-100 text-blue-700';
     case 'Pertamax Turbo':
       return 'bg-red-100 text-red-700';
+    case 'Pertamina Dex':
+      return 'bg-purple-100 text-purple-700';
+    case 'Solar':
+      return 'bg-amber-100 text-amber-800';
     default:
       return 'bg-slate-100 text-slate-700';
   }

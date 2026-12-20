@@ -1,7 +1,7 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
-const ALLOWED_FUEL_TYPES = ['Pertalite', 'Pertamax', 'Pertamax Turbo', 'Lainnya'];
+const ALLOWED_FUEL_TYPES = ['Pertalite', 'Pertamax', 'Pertamax Turbo', 'Pertamina Dex', 'Solar', 'Lainnya'];
 
 const FuelLog = sequelize.define('FuelLog', {
   id: {

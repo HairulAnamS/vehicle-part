@@ -103,7 +103,7 @@ export default function Panduan() {
               </div>
               <h4 className="text-lg font-bold text-slate-800 mb-2">Catat BBM</h4>
               <p className="text-slate-600 text-sm">
-                Gunakan menu <strong>Catat BBM</strong> untuk mencatat setiap transaksi pengisian bahan bakar per kendaraan, lengkap dengan jenis BBM (<em>Pertalite</em>, <em>Pertamax</em>, <em>Pertamax Turbo</em>, atau <em>Lainnya</em>), biaya, jumlah liter, dan KM saat isi BBM.
+                Gunakan menu <strong>Catat BBM</strong> untuk mencatat setiap transaksi pengisian bahan bakar per kendaraan, lengkap dengan jenis BBM (<em>Pertalite</em>, <em>Pertamax</em>, <em>Pertamax Turbo</em>, <em>Pertamina Dex</em>, <em>Solar</em>, atau <em>Lainnya</em>), biaya, jumlah liter, dan KM saat isi BBM.
                 <br /><br />
                 Seluruh pengeluaran BBM akan otomatis dirangkum di <strong>Dashboard</strong> berdasarkan bulan, tahun, kendaraan, dan jenis BBM.
               </p>
