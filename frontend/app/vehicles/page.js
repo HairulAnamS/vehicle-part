@@ -14,6 +14,8 @@ export default function Vehicles() {
   const [spareparts, setSpareparts] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDealerNew, setIsDealerNew] = useState(false);
+  const [dealerPurchaseDate, setDealerPurchaseDate] = useState('');
   const [formData, setFormData] = useState({
     nopol: '', type: 'Motor', brand: '', model: '', current_km: '', km_harian: '', sparepart_settings: []
   });
@@ -68,11 +70,17 @@ export default function Vehicles() {
           ...formData,
           current_km: parseInt(formData.current_km) || 0,
           km_harian: parseInt(formData.km_harian) || 0,
-          sparepart_settings: formData.sparepart_settings
+          is_dealer_new: isDealerNew,
+          dealer_purchase_date: isDealerNew ? dealerPurchaseDate : null,
+          sparepart_settings: (formData.sparepart_settings || []).filter(
+            (s) => s.replacement_km !== '' && s.replacement_km !== null && parseInt(s.replacement_km, 10) > 0
+          )
         })
       });
       Swal.close();
       setIsFormOpen(false);
+      setIsDealerNew(false);
+      setDealerPurchaseDate('');
       setFormData({ nopol: '', type: 'Motor', brand: '', model: '', current_km: '', km_harian: '', sparepart_settings: [] });
       loadVehicles();
     } catch (err) {
@@ -93,7 +101,9 @@ export default function Vehicles() {
           model: editFormData.model,
           current_km: parseInt(editFormData.current_km) || 0,
           km_harian: parseInt(editFormData.km_harian) || 0,
-          sparepart_settings: editFormData.sparepart_settings
+          sparepart_settings: (editFormData.sparepart_settings || []).filter(
+            (s) => s.replacement_km !== '' && s.replacement_km !== null && parseInt(s.replacement_km, 10) > 0
+          )
         })
       });
       Swal.close();
@@ -194,6 +204,74 @@ export default function Vehicles() {
     return setting && setting[field] !== undefined && setting[field] !== null && setting[field] !== '' ? formatNumber(setting[field]) : '';
   };
 
+  const promptDealerPurchaseDate = async (initialDate) => {
+    const defaultDate = initialDate || new Date().toISOString().split('T')[0];
+    const { isConfirmed, value } = await Swal.fire({
+      title: 'Tanggal Pembelian / Pemakaian Pertama',
+      html: `
+        <p class="text-sm text-slate-600 mb-3">
+          Tanggal ini akan digunakan sebagai tanggal awal pada riwayat ganti sparepart otomatis.
+        </p>
+        <input id="swal-dealer-date" type="date" value="${defaultDate}" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Simpan Tanggal',
+      cancelButtonText: 'Batal',
+      focusConfirm: false,
+      preConfirm: () => {
+        const inputEl = document.getElementById('swal-dealer-date');
+        if (!inputEl || !inputEl.value) {
+          Swal.showValidationMessage('Tanggal pembelian/pemakaian pertama wajib diisi');
+          return false;
+        }
+        return inputEl.value;
+      }
+    });
+
+    if (isConfirmed && value) {
+      return value;
+    }
+    return null;
+  };
+
+  const handleDealerToggle = async (checked) => {
+    if (checked) {
+      const chosenDate = await promptDealerPurchaseDate(dealerPurchaseDate);
+      if (!chosenDate) {
+        return;
+      }
+      setDealerPurchaseDate(chosenDate);
+    } else {
+      setDealerPurchaseDate('');
+    }
+
+    setIsDealerNew(checked);
+    const compatibleParts = spareparts.filter((sp) => sp.type === 'All' || sp.type === formData.type);
+    let newSettings = [...(formData.sparepart_settings || [])];
+
+    compatibleParts.forEach((sp) => {
+      const idx = newSettings.findIndex((s) => s.sparepart_id === sp.id);
+      if (checked) {
+        if (idx >= 0) {
+          newSettings[idx] = { ...newSettings[idx], last_km_installed: '0' };
+        } else {
+          newSettings.push({ sparepart_id: sp.id, replacement_km: '', last_km_installed: '0' });
+        }
+      } else if (idx >= 0 && newSettings[idx].last_km_installed === '0') {
+        newSettings[idx] = { ...newSettings[idx], last_km_installed: '' };
+      }
+    });
+
+    setFormData({ ...formData, sparepart_settings: newSettings });
+  };
+
+  const handleChangeDealerDate = async () => {
+    const chosenDate = await promptDealerPurchaseDate(dealerPurchaseDate);
+    if (chosenDate) {
+      setDealerPurchaseDate(chosenDate);
+    }
+  };
+
   const openCalculator = (isEdit = false) => {
     const activeKmHarian = isEdit ? editFormData.km_harian : formData.km_harian;
     setCalcIsEdit(isEdit);
@@ -260,21 +338,21 @@ export default function Vehicles() {
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">KM Saat Ini</label>
-              <input type="text" value={formatNumber(formData.current_km)} onChange={(e) => setFormData({...formData, current_km: parseNumber(e.target.value)})} className="input-field" required placeholder="Misal: 15.000" />
+              <input type="text" inputMode="numeric" value={formatNumber(formData.current_km)} onChange={(e) => setFormData({...formData, current_km: parseNumber(e.target.value)})} className="input-field" required placeholder="Misal: 15.000" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">
                 Estimasi KM Harian
                 <InfoTooltip text="Perkiraan jarak tempuh rata-rata kendaraan setiap harinya. Digunakan sistem untuk memprediksi kapan Anda harus ganti sparepart." />
               </label>
-              <input type="text" value={formatNumber(formData.km_harian)} onChange={(e) => setFormData({...formData, km_harian: parseNumber(e.target.value)})} className="input-field" required placeholder="Misal: 50" />
+              <input type="text" inputMode="numeric" value={formatNumber(formData.km_harian)} onChange={(e) => setFormData({...formData, km_harian: parseNumber(e.target.value)})} className="input-field" required placeholder="Misal: 50" />
             </div>
             
             <div className="md:col-span-2 mt-4 pt-4 border-t border-slate-200">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                 <div>
                   <h4 className="font-bold text-slate-700">Setting Interval Ganti Sparepart (Per KM)</h4>
-                  <p className="text-sm text-slate-500">Kosongkan jika tidak ingin mendapatkan reminder untuk sparepart tersebut.</p>
+                  <p className="text-sm text-slate-500">Kosongkan Interval KM jika tidak ingin mendapatkan reminder untuk sparepart tersebut.</p>
                 </div>
                 <button
                   type="button"
@@ -284,6 +362,46 @@ export default function Vehicles() {
                   <i className="fa-solid fa-calculator"></i>
                   Kalkulator Interval KM
                 </button>
+              </div>
+              <div className="p-3 mb-4 rounded-lg border border-blue-200 bg-blue-50/60">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isDealerNew}
+                    onChange={(e) => handleDealerToggle(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                  />
+                  <div>
+                    <span className="block text-sm font-medium text-slate-800">
+                      Kendaraan baru dari dealer (isi semua KM Terakhir Ganti = 0)
+                    </span>
+                    <span className="block text-xs text-slate-500 mt-0.5">
+                      Alat bantu agar tidak perlu mengisi 0 satu per satu. Sparepart yang Interval KM-nya dikosongkan tidak akan dibuatkan riwayat ganti.
+                    </span>
+                  </div>
+                </label>
+                {isDealerNew && dealerPurchaseDate && (
+                  <div className="mt-2.5 pt-2.5 border-t border-blue-200/70 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-800">
+                    <span>
+                      <i className="fa-solid fa-calendar-check mr-1.5"></i>
+                      Tgl pembelian/pemakaian pertama:{' '}
+                      <strong>
+                        {new Date(dealerPurchaseDate).toLocaleDateString('id-ID', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleChangeDealerDate}
+                      className="text-blue-700 font-semibold hover:underline"
+                    >
+                      Ubah Tanggal
+                    </button>
+                  </div>
+                )}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {spareparts.filter(sp => sp.type === 'All' || sp.type === formData.type).map(sp => (
@@ -296,7 +414,8 @@ export default function Vehicles() {
                           <InfoTooltip text="Batas jarak tempuh (KM) anjuran sebelum sparepart ini harus diganti lagi." />
                         </label>
                         <input 
-                          type="text" 
+                          type="text"
+                          inputMode="numeric"
                           value={getSettingValue(sp.id, 'replacement_km', false)}
                           onChange={(e) => handleSettingChange(sp.id, 'replacement_km', e.target.value, false)}
                           className="w-full text-sm p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
@@ -309,7 +428,8 @@ export default function Vehicles() {
                           <InfoTooltip text="Angka di Odometer saat Anda terakhir kali mengganti part ini. Isi dengan 0 jika masih bawaan pabrik." />
                         </label>
                         <input 
-                          type="text" 
+                          type="text"
+                          inputMode="numeric"
                           value={getSettingValue(sp.id, 'last_km_installed', false)}
                           onChange={(e) => handleSettingChange(sp.id, 'last_km_installed', e.target.value, false)}
                           className="w-full text-sm p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
@@ -355,14 +475,14 @@ export default function Vehicles() {
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">KM Saat Ini</label>
-              <input type="text" value={formatNumber(editFormData.current_km)} onChange={(e) => setEditFormData({...editFormData, current_km: parseNumber(e.target.value)})} className="input-field" required />
+              <input type="text" inputMode="numeric" value={formatNumber(editFormData.current_km)} onChange={(e) => setEditFormData({...editFormData, current_km: parseNumber(e.target.value)})} className="input-field" required />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">
                 Estimasi KM Harian
                 <InfoTooltip text="Perkiraan jarak tempuh rata-rata kendaraan setiap harinya. Digunakan sistem untuk memprediksi kapan Anda harus ganti sparepart." />
               </label>
-              <input type="text" value={formatNumber(editFormData.km_harian)} onChange={(e) => setEditFormData({...editFormData, km_harian: parseNumber(e.target.value)})} className="input-field" required />
+              <input type="text" inputMode="numeric" value={formatNumber(editFormData.km_harian)} onChange={(e) => setEditFormData({...editFormData, km_harian: parseNumber(e.target.value)})} className="input-field" required />
             </div>
 
             <div className="md:col-span-2 mt-4 pt-4 border-t border-slate-200">
@@ -393,7 +513,8 @@ export default function Vehicles() {
                             <InfoTooltip text="Batas jarak tempuh (KM) anjuran sebelum sparepart ini harus diganti lagi." />
                           </label>
                           <input 
-                            type="text" 
+                            type="text"
+                            inputMode="numeric"
                             value={getSettingValue(sp.id, 'replacement_km', true)}
                             onChange={(e) => handleSettingChange(sp.id, 'replacement_km', e.target.value, true)}
                             className="w-full text-sm p-2 border border-slate-300 rounded focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-all"
@@ -407,7 +528,8 @@ export default function Vehicles() {
                               <InfoTooltip text="Angka di Odometer saat Anda terakhir kali mengganti part ini. Isi dengan 0 jika masih bawaan pabrik." />
                             </label>
                             <input 
-                              type="text" 
+                              type="text"
+                              inputMode="numeric"
                               value={getSettingValue(sp.id, 'last_km_installed', true)}
                               onChange={(e) => handleSettingChange(sp.id, 'last_km_installed', e.target.value, true)}
                               className="w-full text-sm p-2 border border-slate-300 rounded focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-all"
@@ -437,7 +559,7 @@ export default function Vehicles() {
             <form onSubmit={handleUpdateKm}>
               <div className="mb-4">
                 <label className="block text-sm font-medium mb-1">KM Kendaraan</label>
-                <input type="text" value={formatNumber(updateKmData.current_km)} onChange={(e) => setUpdateKmData({...updateKmData, current_km: parseNumber(e.target.value)})} className="input-field" required />
+                <input type="text" inputMode="numeric" value={formatNumber(updateKmData.current_km)} onChange={(e) => setUpdateKmData({...updateKmData, current_km: parseNumber(e.target.value)})} className="input-field" required />
               </div>
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setIsUpdateKmOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
@@ -469,6 +591,7 @@ export default function Vehicles() {
                 <label className="block text-sm font-medium mb-1">Estimasi KM Harian</label>
                 <input
                   type="text"
+                  inputMode="numeric"
                   value={formatNumber(calcData.km_harian)}
                   onChange={(e) => setCalcData({ ...calcData, km_harian: parseNumber(e.target.value) })}
                   className="input-field"
